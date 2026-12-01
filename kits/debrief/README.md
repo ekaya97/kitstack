@@ -105,7 +105,8 @@ Tools: `register_phone`, `verify_phone`, `get_phone`, `remove_phone`,
   the user is told to ask the KitStack team for access. The web app never lets
   users activate this kit themselves.
 - Spend is bounded by phone verification, 5 calls a day per user, and 20 calls
-  a day across all organizations except `org-demo`
+  a day across all organizations. Operators in `org-demo` are exempt from both
+  caps
   (`KITSTACK_VOICE_SELF_SERVICE_DAILY_CALLS` in `voice.env` changes it).
 - Operators are users holding `kit:admin` on organization `org-demo` (directly
   or through a team or role). They work in `org-demo`, the operator org.

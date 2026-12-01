@@ -73,17 +73,30 @@ describe("self-service phone verification", () => {
     expect(prepared.state).toBe("prepared");
   });
 
-  it("refuses to schedule more than 5 calls for the same owner within 24 hours", async () => {
-    app = await createDemoApp({ url: ":memory:", operatorFallback: { destination: "+491234567890" } });
+  it("refuses to schedule more than 5 calls for the same self-service owner within 24 hours", async () => {
+    app = await createDemoApp({ url: ":memory:", twilioVerify: { accountSid: "AC1", authToken: "t", serviceSid: "VA1", fetch: fakeTwilioVerifyFetch() } });
+    const prospect = await app.tenants.forOrg("org-user-a");
+    await call("register_phone", { phone: "+491701234567" }, prospect);
+    await call("verify_phone", { phone: "+491701234567", code: FAKE_CODE }, prospect);
     for (let i = 0; i < 5; i += 1) {
+      const prepared = await call("prepare_debrief", {
+        goal: "Debrief the call", company: `Customer ${i}`, contact_name: "Jane Doe", location: "Köln", ...callback(),
+      }, prospect);
+      expect(prepared.state).toBe("prepared");
+    }
+    await expect(call("prepare_debrief", {
+      goal: "Debrief the call", company: "Customer 6", contact_name: "Jane Doe", location: "Köln", ...callback(),
+    }, prospect)).rejects.toThrow("Daily call limit reached");
+  });
+
+  it("does not cap the number of calls an operator schedules", async () => {
+    app = await createDemoApp({ url: ":memory:", operatorFallback: { destination: "+491234567890" } });
+    for (let i = 0; i < 7; i += 1) {
       const prepared = await call("prepare_debrief", {
         goal: "Debrief the call", company: `Customer ${i}`, contact_name: "Jane Doe", location: "Köln", ...callback(),
       });
       expect(prepared.state).toBe("prepared");
     }
-    await expect(call("prepare_debrief", {
-      goal: "Debrief the call", company: "Customer 6", contact_name: "Jane Doe", location: "Köln", ...callback(),
-    })).rejects.toThrow("Daily call limit reached");
   });
 
   it("caps calls across every self-service organization, but not the operator's", async () => {
