@@ -338,7 +338,8 @@ async function createWorkspace(shared: SharedResources, orgId: string): Promise<
           // A prepare that also schedules a prebrief call places two calls
           // for this owner, not one; check the cap against the total.
           const callsToPlace = request.prebriefCallAt ? 2 : 1;
-          if (request.ownerId) {
+          // Operators in the operator org are not capped; every other owner is.
+          if (request.ownerId && orgId !== tenants.operatorOrgId) {
             const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const placedToday = await scheduler.countForOwnerSince(orgId, request.ownerId, since);
             if (placedToday + callsToPlace > DAILY_SCHEDULED_CALL_LIMIT) {
